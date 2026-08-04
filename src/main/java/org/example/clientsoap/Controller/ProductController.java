@@ -1,11 +1,10 @@
 package org.example.clientsoap.Controller;
 
 
-import org.example.clientsoap.generated.ProductDTO;
-import org.example.clientsoap.generated.ProductService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.example.clientsoap.dto.ProductDTO;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 
@@ -14,16 +13,50 @@ import java.util.List;
 public class ProductController {
 
 
-    private final ProductService productService;
+    private final RestClient restClient;
 
-    public ProductController(ProductService productService) {
-        this.productService = productService;
+    public ProductController(RestClient restClient) {
+        this.restClient = restClient;
     }
 
     @GetMapping
     public List<ProductDTO> getAll(){
-        return productService.getAllProducts();
+        return restClient.get()
+                .retrieve()
+                .body(new ParameterizedTypeReference<List<ProductDTO>>() {});
     }
 
+    @GetMapping("/{id}")
+    public ProductDTO getOne(@PathVariable Long id){
+        return restClient.get()
+                .uri("/{id}", id)
+                .retrieve()
+                .body(ProductDTO.class);
+    }
+
+    @PostMapping
+    public ProductDTO create(@RequestBody ProductDTO product){
+        return restClient.post()
+                .body(product)
+                .retrieve()
+                .body(ProductDTO.class);
+    }
+
+    @PutMapping("/{id}")
+    public ProductDTO update(@PathVariable Long id, @RequestBody ProductDTO product){
+        return restClient.put()
+                .uri("/{id}", id)
+                .body(product)
+                .retrieve()
+                .body(ProductDTO.class);
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable Long id){
+        restClient.delete()
+                .uri("/{id}", id)
+                .retrieve()
+                .toBodilessEntity();
+    }
 
 }
